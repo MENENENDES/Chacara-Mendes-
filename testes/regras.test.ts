@@ -25,13 +25,13 @@ test('sem quantidade e sem cliente dá erro', () => {
 test('avisos: 101 caixas, cliente novo, repetida hoje', () => {
   const p = { caixas: 101 }
   const c = calcular(cad, cli, p)
-  assert.deepEqual(avisos(cli, p, c, [], '2027-01-05'), ['Mais de 100 caixas (101).', 'Primeira nota para Jacomar.'])
-  assert.deepEqual(avisos(cli, { caixas: 100 }, calcular(cad, cli, { caixas: 100 }), [{ data: '2027-01-05', documento: 'NF-e' }], '2027-01-05'), ['Jacomar já tem nota emitida hoje.'])
-  assert.deepEqual(avisos(cli, { caixas: 5 }, calcular(cad, cli, { caixas: 5 }), [{ data: '2027-01-02', documento: 'NF-e' }], '2027-01-05'), [])
+  assert.deepEqual(avisos(cli, p, c, [], '2027-01-05'), { vermelho: ['Mais de 100 caixas (101).'], lembretes: ['Primeira nota para Jacomar.'] })
+  assert.deepEqual(avisos(cli, { caixas: 100 }, calcular(cad, cli, { caixas: 100 }), [{ data: '2027-01-05', documento: 'NF-e' }], '2027-01-05'), { vermelho: [], lembretes: ['Jacomar já tem nota emitida hoje.'] })
+  assert.deepEqual(avisos(cli, { caixas: 5 }, calcular(cad, cli, { caixas: 5 }), [{ data: '2027-01-02', documento: 'NF-e' }], '2027-01-05'), { vermelho: [], lembretes: [] })
 })
 test('desconto acima de 15% avisa', () => {
   const p = { caixas: 10, desconto: 200 }
-  assert.match(avisos(cli, p, calcular(cad, cli, p), [{ data: '2027-01-01', documento: 'NF-e' }], '2027-01-05')[0], /Desconto de 27%/)
+  assert.match(avisos(cli, p, calcular(cad, cli, p), [{ data: '2027-01-01', documento: 'NF-e' }], '2027-01-05').lembretes[0], /Desconto de 27%/)
 })
 test('nome do PDF e pasta do mês', () => {
   assert.equal(nomePdf('Jacomar', '2027-01-05'), 'JACOMAR 05-01')

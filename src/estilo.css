@@ -22,8 +22,8 @@ input[type=text],input[type=number],input[type=date],input[type=password],input[
 textarea{min-height:84px;resize:vertical}
 input:focus,select:focus,textarea:focus,button:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
 .linha2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-.contador{display:grid;grid-template-columns:52px 1fr 52px;gap:6px}
-.contador input{text-align:center;font-size:22px;font-weight:650}
+.contador{display:grid;grid-template-columns:46px 1fr 46px;gap:5px}
+.contador input{text-align:center;font-size:22px;font-weight:650;padding:6px 2px}
 .contador button{border:1px solid var(--linha);background:var(--campo);border-radius:12px;font-size:24px;cursor:pointer}
 .marcar{display:flex;align-items:center;gap:12px;min-height:50px;cursor:pointer;font-weight:550}
 .marcar input{width:24px;height:24px;accent-color:var(--acc)}
@@ -92,3 +92,4 @@ svg text{fill:var(--fg2);font-size:11px}
 .foto-resumo p{margin:0 0 8px}
 .campo.falta>span::after{content:' · faltou';color:#facc15;font-weight:600}
 .campo.falta input,.campo.falta select{border-color:#facc15;box-shadow:0 0 0 1px #facc1555;background:#facc150d}
+.lembrete{font-size:13.5px;color:var(--fg2);margin:0 0 10px}

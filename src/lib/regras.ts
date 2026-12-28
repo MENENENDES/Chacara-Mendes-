@@ -56,25 +56,30 @@ export function erros(cliente: Cliente | null, p: Partial<PedidoNota>, c: Calcul
   return e
 }
 
-/** Situações fora do comum: deixam a confirmação em vermelho, com o motivo. */
+/**
+ * Avisos da confirmação "É isso mesmo?".
+ * - vermelho: só casos excepcionais (Matheus, 28/12/2026): mais de 100 caixas ou mais de 100 vasos.
+ * - lembretes: linha discreta, sem vermelho: desconto alto, primeira nota do cliente, nota repetida no dia.
+ */
 export function avisos(
   cliente: Cliente | null,
   p: Partial<PedidoNota>,
   c: Calculo,
   vendasDoCliente: Pick<Venda, 'data' | 'documento'>[],
   hoje: string,
-): string[] {
-  const a: string[] = []
-  if ((p.caixas ?? 0) > LIMITE_CAIXAS) a.push(`Mais de ${LIMITE_CAIXAS} caixas (${p.caixas}).`)
-  if ((p.vasos ?? 0) > LIMITE_VASOS) a.push(`Mais de ${LIMITE_VASOS} vasos (${p.vasos}).`)
+): { vermelho: string[]; lembretes: string[] } {
+  const vermelho: string[] = []
+  const lembretes: string[] = []
+  if ((p.caixas ?? 0) > LIMITE_CAIXAS) vermelho.push(`Mais de ${LIMITE_CAIXAS} caixas (${p.caixas}).`)
+  if ((p.vasos ?? 0) > LIMITE_VASOS) vermelho.push(`Mais de ${LIMITE_VASOS} vasos (${p.vasos}).`)
   if (c.descontoPct > LIMITE_DESCONTO_PCT)
-    a.push(`Desconto de ${c.descontoPct.toFixed(0)}%, acima de ${LIMITE_DESCONTO_PCT}%.`)
+    lembretes.push(`Desconto de ${c.descontoPct.toFixed(0)}%, acima de ${LIMITE_DESCONTO_PCT}%.`)
   if (cliente) {
     const comNota = vendasDoCliente.filter((v) => v.documento === 'NF-e')
-    if (comNota.length === 0) a.push(`Primeira nota para ${cliente.nome}.`)
-    if (comNota.some((v) => v.data === hoje)) a.push(`${cliente.nome} já tem nota emitida hoje.`)
+    if (comNota.length === 0) lembretes.push(`Primeira nota para ${cliente.nome}.`)
+    if (comNota.some((v) => v.data === hoje)) lembretes.push(`${cliente.nome} já tem nota emitida hoje.`)
   }
-  return a
+  return { vermelho, lembretes }
 }
 
 /** Nome do PDF: "NOME DO CLIENTE DD-MM". */

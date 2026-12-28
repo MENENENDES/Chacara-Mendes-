@@ -44,7 +44,7 @@ export default function Notas() {
   const [email, setEmail] = useState(false)
 
   const [mostrarErros, setMostrarErros] = useState(false)
-  const [confirmar, setConfirmar] = useState<{ avisos: string[] } | null>(null)
+  const [confirmar, setConfirmar] = useState<{ vermelho: string[]; lembretes: string[] } | null>(null)
   const [historico, setHistorico] = useState<Pick<Venda, 'data' | 'documento'>[]>([])
   const [emitindo, setEmitindo] = useState(false)
   const [erroEmissao, setErroEmissao] = useState('')
@@ -103,7 +103,7 @@ export default function Notas() {
     setMostrarErros(true)
     setErroEmissao('')
     if (!calc || listaErros.length) return
-    setConfirmar({ avisos: calcAvisos(cliente, pedido, calc, historico, hojeIso()) })
+    setConfirmar(calcAvisos(cliente, pedido, calc, historico, hojeIso()))
   }
 
   async function emitir() {
@@ -231,11 +231,12 @@ export default function Notas() {
 
       {confirmar && calc && cliente && (
         <div className="fundo" role="dialog" aria-modal="true" aria-labelledby="pergunta">
-          <div className={'janela' + (confirmar.avisos.length ? ' alerta' : '')}>
+          <div className={'janela' + (confirmar.vermelho.length ? ' alerta' : '')}>
             <p id="pergunta" className="pergunta">É isso mesmo?</p>
-            {confirmar.avisos.length > 0 && (
-              <ul className="motivos">{confirmar.avisos.map((a) => <li key={a}>{a}</li>)}</ul>
+            {confirmar.vermelho.length > 0 && (
+              <ul className="motivos">{confirmar.vermelho.map((a) => <li key={a}>{a}</li>)}</ul>
             )}
+            {confirmar.lembretes.length > 0 && <p className="lembrete">{confirmar.lembretes.join(' ')}</p>}
             <table className="resumo"><tbody>
               <tr><td>Cliente</td><td>{cliente.nome}</td></tr>
               {(pedido.caixas ?? 0) > 0 && <tr><td>{pedido.caixas} caixas ({num(calc.mudas)} mudas × {reais(calc.precoMuda)})</td><td>{reais(calc.mudas * calc.precoMuda)}</td></tr>}
@@ -247,7 +248,7 @@ export default function Notas() {
             {erroEmissao && <div className="erros" role="alert"><p>{erroEmissao}</p></div>}
             <div className="botoes">
               <button className="botao sec" onClick={() => setConfirmar(null)} disabled={emitindo}>Voltar</button>
-              <button className={'botao ' + (confirmar.avisos.length ? 'vermelho' : 'verde')} onClick={emitir} disabled={emitindo}>
+              <button className={'botao ' + (confirmar.vermelho.length ? 'vermelho' : 'verde')} onClick={emitir} disabled={emitindo}>
                 {emitindo ? 'Emitindo…' : 'Sim, emitir'}
               </button>
             </div>
