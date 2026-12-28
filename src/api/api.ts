@@ -27,6 +27,13 @@ export interface DadosPainel {
   offline?: boolean
 }
 
+/** O que a leitura da foto de um cupom, nota ou recibo conseguiu preencher. */
+export interface LeituraFoto {
+  campos: Partial<Pick<Despesa, 'data' | 'valor' | 'fornecedor' | 'descricao' | 'categoria' | 'formaPagamento' | 'temNota' | 'notaNumero' | 'empresaPessoal'>>
+  /** Observação de quem leu, ex.: "letra de mão, valor pouco nítido". */
+  observacao?: string
+}
+
 export interface Usuario {
   usuario: string
   nome: string
@@ -44,6 +51,8 @@ export interface Api {
   despesasRecentes(limite: number): Promise<Despesa[]>
   salvarDespesa(d: Despesa): Promise<void>
   excluirDespesa(id: number): Promise<void>
+  /** Lê a foto (já reduzida, JPEG) e devolve os campos que conseguiu entender. */
+  lerFotoDespesa(foto: Blob, categorias: string[]): Promise<LeituraFoto>
   painel(ano: number): Promise<DadosPainel>
 }
 

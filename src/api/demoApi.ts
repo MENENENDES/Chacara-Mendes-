@@ -46,6 +46,7 @@ export function criarDemoApi(): Api {
   let usuario: Usuario | null = null
   try { usuario = JSON.parse(sessionStorage.getItem('demo-usuario') ?? 'null') } catch { /* sem armazenamento */ }
   const falhas: Record<string, { n: number; ate: number }> = {}
+  let leituras = 0
   return {
     modo: 'demo',
     async sessao() {
@@ -100,6 +101,21 @@ export function criarDemoApi(): Api {
     },
     async excluirDespesa(id) {
       despesas = despesas.filter((x) => x.id !== id)
+    },
+    async lerFotoDespesa() {
+      // Demonstração: não lê a foto de verdade. Alterna dois exemplos para mostrar
+      // como ficam os campos lidos e os que faltaram.
+      await espera(1500)
+      leituras++
+      if (leituras % 2 === 1)
+        return {
+          campos: { data: hojeIso(), valor: 287.4, fornecedor: 'Posto Exemplo Ltda', descricao: 'Diesel S10 – 45,2 L', categoria: 'Combustível', temNota: 'Sim', notaNumero: '48213' },
+          observacao: 'Cupom impresso. Não deu para ver a forma de pagamento.',
+        }
+      return {
+        campos: { valor: 150, fornecedor: 'João (recibo à mão)', descricao: 'Limpeza de cavalos', temNota: 'Não' },
+        observacao: 'Recibo escrito à mão: a data não está legível e a categoria precisa ser escolhida.',
+      }
     },
     async painel(ano) {
       await espera(300)

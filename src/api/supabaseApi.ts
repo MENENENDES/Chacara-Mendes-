@@ -153,6 +153,13 @@ export function criarSupabaseApi(url: string, chavePublica: string): Api {
       if (r.error) throw new ErroApp('Não foi possível excluir.')
     },
 
+    async lerFotoDespesa(foto, categorias) {
+      const base64 = await paraBase64(foto)
+      const { data, error } = await sb.functions.invoke('ler-despesa', { body: { base64, tipo: foto.type || 'image/jpeg', categorias } })
+      if (error) await erroDaFuncao(error)
+      return data
+    },
+
     painel: (ano) =>
       comCopia('painel-' + ano, async (): Promise<DadosPainel> => {
         const [m, c, cl] = await Promise.all([
@@ -173,4 +180,13 @@ export function criarSupabaseApi(url: string, chavePublica: string): Api {
         }
       }),
   }
+}
+
+function paraBase64(b: Blob): Promise<string> {
+  return new Promise((ok, falha) => {
+    const r = new FileReader()
+    r.onload = () => ok(String(r.result).split(',')[1] ?? '')
+    r.onerror = () => falha(r.error)
+    r.readAsDataURL(b)
+  })
 }

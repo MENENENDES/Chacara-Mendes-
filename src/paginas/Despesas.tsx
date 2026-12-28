@@ -1,5 +1,6 @@
-import { useEffect, useState, type FormEvent } from 'react'
-import { api, ErroApp } from '../api'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { api, ErroApp, type LeituraFoto } from '../api'
+import { reduzirFoto } from '../lib/foto'
 import { CATEGORIAS_PESSOAIS } from '../api/cadastrosPadrao'
 import type { Cadastros, Despesa } from '../lib/tipos'
 import { dataBr, hojeIso, lerNumero, reais } from '../lib/formato'
@@ -18,6 +19,11 @@ export default function Despesas() {
   const [aviso, setAviso] = useState('')
   const [salvando, setSalvando] = useState(false)
   const [apagar, setApagar] = useState<number | null>(null)
+  // Lançar por foto
+  const [foto, setFoto] = useState<string | null>(null)
+  const [lendo, setLendo] = useState(false)
+  const [leitura, setLeitura] = useState<LeituraFoto | null>(null)
+  const entradaFoto = useRef<HTMLInputElement>(null)
 
   const recarregar = () => api.despesasRecentes(20).then(setLista).catch(() => {})
   useEffect(() => {
@@ -37,6 +43,62 @@ export default function Despesas() {
     }))
   }
 
+  function limparFoto() {
+    if (foto) URL.revokeObjectURL(foto)
+    setFoto(null)
+    setLeitura(null)
+  }
+
+  async function escolherFoto(arquivo: File | undefined) {
+    if (!arquivo) return
+    limparFoto()
+    setErros([])
+    setAviso('')
+    setFoto(URL.createObjectURL(arquivo))
+    setLendo(true)
+    try {
+      const reduzida = await reduzirFoto(arquivo)
+      const l = await api.lerFotoDespesa(reduzida, cad?.categorias.map((c) => c.nome) ?? [])
+      const c = l.campos
+      const cat = c.categoria && cad?.categorias.find((x) => x.nome === c.categoria)
+      setD({
+        ...VAZIA(),
+        data: c.data ?? '',
+        fornecedor: c.fornecedor ?? '',
+        descricao: c.descricao ?? '',
+        categoria: cat ? cat.nome : '',
+        fixoVariavel: cat ? cat.fixoVariavel : null,
+        empresaPessoal: c.empresaPessoal ?? (cat && CATEGORIAS_PESSOAIS.has(cat.nome) ? 'Pessoal' : 'Empresa'),
+        formaPagamento: c.formaPagamento && cad?.formasPagamento.includes(c.formaPagamento) ? c.formaPagamento : '',
+        temNota: c.temNota ?? 'Não informado',
+        notaNumero: c.notaNumero ?? '',
+      })
+      setValor(c.valor ? c.valor.toFixed(2).replace('.', ',') : '')
+      setLeitura(l)
+    } catch (x) {
+      setErros([x instanceof ErroApp ? x.message : 'Não foi possível ler a foto. Preencha à mão.'])
+    } finally {
+      setLendo(false)
+      if (entradaFoto.current) entradaFoto.current.value = ''
+    }
+  }
+
+  // Depois da foto: o que ainda falta preencher (fica em amarelo até a pessoa completar).
+  const faltas: [string, boolean][] = leitura
+    ? [
+        ['Data', !d.data],
+        ['Valor', !(lerNumero(valor) > 0)],
+        ['Categoria', !d.categoria],
+        ['Fornecedor', !d.fornecedor],
+        ['Forma de pagamento', !d.formaPagamento],
+        ['Conta', !d.conta],
+        ['Tem nota?', d.temNota === 'Não informado'],
+      ]
+    : []
+  const falta = (nome: string) => faltas.some(([n, f]) => n === nome && f)
+  const faltando = faltas.filter(([, f]) => f).map(([n]) => n)
+  const cls = (nome: string) => 'campo' + (falta(nome) ? ' falta' : '')
+
   async function salvar(e: FormEvent) {
     e.preventDefault()
     setAviso('')
@@ -53,6 +115,7 @@ export default function Despesas() {
       setAviso(d.id ? 'Despesa alterada.' : `Despesa de ${reais(v)} salva.`)
       setD({ ...VAZIA(), data: d.data, formaPagamento: d.formaPagamento, conta: d.conta })
       setValor('')
+      limparFoto()
       recarregar()
     } catch (x) {
       setErros([x instanceof ErroApp ? x.message : 'Não foi possível salvar.'])
@@ -81,15 +144,36 @@ export default function Despesas() {
     <>
       <form className="cartao" onSubmit={salvar}>
         <h2>{d.id ? 'Alterar despesa' : 'Nova despesa'}</h2>
+        {!d.id && (
+          <div className="foto-bloco">
+            <input ref={entradaFoto} type="file" accept="image/*" capture="environment" hidden onChange={(e) => escolherFoto(e.target.files?.[0])} />
+            <button type="button" className="botao sec" disabled={lendo} onClick={() => entradaFoto.current?.click()}>
+              {lendo ? 'Lendo a foto…' : foto ? '📷 Trocar a foto' : '📷 Lançar por foto (cupom, nota ou recibo)'}
+            </button>
+            {foto && (
+              <div className="foto-resumo">
+                <img src={foto} alt="Foto do comprovante" />
+                <div>
+                  {lendo && <p className="muted">Lendo os dados da foto…</p>}
+                  {leitura && (faltando.length
+                    ? <p><b>Confira os campos.</b> Ficou faltando: {faltando.join(', ')}. Os campos em amarelo são os que faltam.</p>
+                    : <p><b>Tudo preenchido.</b> Confira os campos antes de salvar.</p>)}
+                  {leitura?.observacao && <p className="muted">{leitura.observacao}</p>}
+                  {!lendo && <button type="button" className="mini" onClick={() => { limparFoto(); setD(VAZIA()); setValor('') }}>Descartar foto</button>}
+                </div>
+              </div>
+            )}
+          </div>
+        )}
         <div className="linha2">
-          <label className="campo"><span>Data <b>*</b></span>
+          <label className={cls('Data')}><span>Data <b>*</b></span>
             <input type="date" value={d.data} onChange={(e) => mudar('data', e.target.value)} />
           </label>
-          <label className="campo"><span>Valor (R$) <b>*</b></span>
+          <label className={cls('Valor')}><span>Valor (R$) <b>*</b></span>
             <input inputMode="decimal" value={valor} onChange={(e) => setValor(e.target.value)} placeholder="0,00" />
           </label>
         </div>
-        <label className="campo"><span>Categoria <b>*</b></span>
+        <label className={cls('Categoria')}><span>Categoria <b>*</b></span>
           <select value={d.categoria} onChange={(e) => escolherCategoria(e.target.value)}>
             <option value="">Escolha…</option>
             {cad.categorias.map((c) => <option key={c.nome}>{c.nome}</option>)}
@@ -107,19 +191,19 @@ export default function Despesas() {
             </select>
           </label>
         </div>
-        <label className="campo"><span>Fornecedor / pessoa</span>
+        <label className={cls('Fornecedor')}><span>Fornecedor / pessoa</span>
           <input type="text" value={d.fornecedor ?? ''} onChange={(e) => mudar('fornecedor', e.target.value)} />
         </label>
         <label className="campo"><span>Descrição / observação</span>
           <input type="text" value={d.descricao ?? ''} onChange={(e) => mudar('descricao', e.target.value)} />
         </label>
         <div className="linha2">
-          <label className="campo"><span>Forma de pagamento</span>
+          <label className={cls('Forma de pagamento')}><span>Forma de pagamento</span>
             <select value={d.formaPagamento ?? ''} onChange={(e) => mudar('formaPagamento', e.target.value)}>
               <option value="">—</option>{cad.formasPagamento.map((f) => <option key={f}>{f}</option>)}
             </select>
           </label>
-          <label className="campo"><span>Conta</span>
+          <label className={cls('Conta')}><span>Conta</span>
             <select value={d.conta ?? ''} onChange={(e) => mudar('conta', e.target.value)}>
               <option value="">—</option>{cad.contas.map((f) => <option key={f}>{f}</option>)}
             </select>
@@ -131,7 +215,7 @@ export default function Despesas() {
           </select>
         </label>
         <div className="linha2">
-          <label className="campo"><span>Tem nota?</span>
+          <label className={cls('Tem nota?')}><span>Tem nota?</span>
             <select value={d.temNota} onChange={(e) => mudar('temNota', e.target.value as Despesa['temNota'])}>
               <option>Não informado</option><option>Sim</option><option>Não</option>
             </select>
@@ -148,7 +232,7 @@ export default function Despesas() {
         {erros.length > 0 && <div className="erros" role="alert">{erros.map((x) => <p key={x}>{x}</p>)}</div>}
         {aviso && <p className="offline" role="status">{aviso}</p>}
         <button className="botao" disabled={salvando}>{salvando ? 'Salvando…' : d.id ? 'Salvar alteração' : 'Salvar despesa'}</button>
-        {d.id && <button type="button" className="botao sec" style={{ marginTop: 10 }} onClick={() => { setD(VAZIA()); setValor('') }}>Cancelar alteração</button>}
+        {d.id && <button type="button" className="botao sec" style={{ marginTop: 10 }} onClick={() => { setD(VAZIA()); setValor(''); limparFoto() }}>Cancelar alteração</button>}
       </form>
 
       <section className="cartao">

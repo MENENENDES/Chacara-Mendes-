@@ -84,3 +84,11 @@ svg text{fill:var(--fg2);font-size:11px}
 
 /* Painel completo dentro do app */
 .painel-quadro { display: block; width: 100%; height: calc(100dvh - 150px); border: 0; border-radius: 12px; background: #0b1324; }
+
+/* Lançar despesa por foto */
+.foto-bloco{margin-bottom:16px}
+.foto-resumo{display:grid;grid-template-columns:96px 1fr;gap:12px;margin-top:12px;align-items:start;font-size:14.5px}
+.foto-resumo img{width:96px;height:128px;object-fit:cover;border-radius:10px;border:1px solid var(--linha)}
+.foto-resumo p{margin:0 0 8px}
+.campo.falta>span::after{content:' · faltou';color:#facc15;font-weight:600}
+.campo.falta input,.campo.falta select{border-color:#facc15;box-shadow:0 0 0 1px #facc1555;background:#facc150d}
