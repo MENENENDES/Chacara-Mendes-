@@ -1,6 +1,6 @@
 // Lê a foto de um cupom, nota ou recibo e devolve os campos da despesa que conseguiu entender.
 // Usa a API do Gemini (Google). Segredos: GEMINI_CHAVE; opcional GEMINI_MODELO (padrão gemini-2.5-flash-lite).
-// AINDA NÃO LIGADA: o Matheus escolhe entre a opção gratuita e a paga (centavos por mês).
+// Plano gratuito escolhido pelo Matheus em 28/12/2026. Falta só o segredo GEMINI_CHAVE no Supabase.
 import { CORS, env, falha, json, usuarioDaRequisicao } from '../_shared/comum.ts'
 
 const PROMPT = (categorias: string[]) => `Você lê comprovantes de despesas de uma chácara de mudas de rosas no Brasil
