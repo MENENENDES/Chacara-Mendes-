@@ -23,7 +23,9 @@ export default function Despesas() {
   const [foto, setFoto] = useState<string | null>(null)
   const [lendo, setLendo] = useState(false)
   const [leitura, setLeitura] = useState<LeituraFoto | null>(null)
-  const entradaFoto = useRef<HTMLInputElement>(null)
+  const entradaCamera = useRef<HTMLInputElement>(null)
+  const entradaGaleria = useRef<HTMLInputElement>(null)
+  const [ampliada, setAmpliada] = useState(false)
 
   const recarregar = () => api.despesasRecentes(20).then(setLista).catch(() => {})
   useEffect(() => {
@@ -46,6 +48,7 @@ export default function Despesas() {
   function limparFoto() {
     if (foto) URL.revokeObjectURL(foto)
     setFoto(null)
+    setAmpliada(false)
     setLeitura(null)
   }
 
@@ -57,7 +60,8 @@ export default function Despesas() {
     setFoto(URL.createObjectURL(arquivo))
     setLendo(true)
     try {
-      const reduzida = await reduzirFoto(arquivo)
+      // Se o aparelho não conseguir reduzir (formato estranho), manda a foto como veio.
+      const reduzida = await reduzirFoto(arquivo).catch(() => arquivo)
       const l = await api.lerFotoDespesa(reduzida, cad?.categorias.map((c) => c.nome) ?? [])
       const c = l.campos
       const cat = c.categoria && cad?.categorias.find((x) => x.nome === c.categoria)
@@ -79,7 +83,7 @@ export default function Despesas() {
       setErros([x instanceof ErroApp ? x.message : 'Não foi possível ler a foto. Preencha à mão.'])
     } finally {
       setLendo(false)
-      if (entradaFoto.current) entradaFoto.current.value = ''
+      for (const r of [entradaCamera, entradaGaleria]) if (r.current) r.current.value = ''
     }
   }
 
@@ -146,19 +150,24 @@ export default function Despesas() {
         <h2>{d.id ? 'Alterar despesa' : 'Nova despesa'}</h2>
         {!d.id && (
           <div className="foto-bloco">
-            <input ref={entradaFoto} type="file" accept="image/*" capture="environment" hidden onChange={(e) => escolherFoto(e.target.files?.[0])} />
-            <button type="button" className="botao sec" disabled={lendo} onClick={() => entradaFoto.current?.click()}>
-              {lendo ? 'Lendo a foto…' : foto ? '📷 Trocar a foto' : '📷 Lançar por foto (cupom, nota ou recibo)'}
-            </button>
+            {/* Android: com "capture" abre direto a câmera; sem ele, deixa escolher da galeria. */}
+            <input ref={entradaCamera} type="file" accept="image/*" capture="environment" hidden onChange={(e) => escolherFoto(e.target.files?.[0])} />
+            <input ref={entradaGaleria} type="file" accept="image/*" hidden onChange={(e) => escolherFoto(e.target.files?.[0])} />
+            <p className="foto-titulo">Lançar por foto (cupom, nota ou recibo)</p>
+            <div className="linha2">
+              <button type="button" className="botao sec" disabled={lendo} onClick={() => entradaCamera.current?.click()}>📷 Tirar foto</button>
+              <button type="button" className="botao sec" disabled={lendo} onClick={() => entradaGaleria.current?.click()}>🖼️ Da galeria</button>
+            </div>
             {foto && (
               <div className="foto-resumo">
-                <img src={foto} alt="Foto do comprovante" />
+                <button type="button" className="foto-mini" onClick={() => setAmpliada(true)} aria-label="Ver a foto grande"><img src={foto} alt="Foto do comprovante" /><span>ver grande</span></button>
                 <div>
                   {lendo && <p className="muted">Lendo os dados da foto…</p>}
                   {leitura && (faltando.length
                     ? <p><b>Confira os campos.</b> Ficou faltando: {faltando.join(', ')}. Os campos em amarelo são os que faltam.</p>
                     : <p><b>Tudo preenchido.</b> Confira os campos antes de salvar.</p>)}
                   {leitura?.observacao && <p className="muted">{leitura.observacao}</p>}
+                  {leitura && api.modo === 'demo' && <p className="demo-aviso">Demonstração: estes dados são de exemplo, não os da sua foto. A leitura de verdade funciona no app instalado.</p>}
                   {!lendo && <button type="button" className="mini" onClick={() => { limparFoto(); setD(VAZIA()); setValor('') }}>Descartar foto</button>}
                 </div>
               </div>
@@ -234,6 +243,11 @@ export default function Despesas() {
         <button className="botao" disabled={salvando}>{salvando ? 'Salvando…' : d.id ? 'Salvar alteração' : 'Salvar despesa'}</button>
         {d.id && <button type="button" className="botao sec" style={{ marginTop: 10 }} onClick={() => { setD(VAZIA()); setValor(''); limparFoto() }}>Cancelar alteração</button>}
       </form>
+      {ampliada && foto && (
+        <div className="fundo" style={{ placeItems: "center" }} role="dialog" aria-modal="true" onClick={() => setAmpliada(false)}>
+          <div className="foto-grande"><img src={foto} alt="Foto do comprovante" /><button type="button" className="botao sec">Fechar</button></div>
+        </div>
+      )}
 
       <section className="cartao">
         <h2>Últimos lançamentos</h2>

@@ -93,3 +93,10 @@ svg text{fill:var(--fg2);font-size:11px}
 .campo.falta>span::after{content:' · faltou';color:#facc15;font-weight:600}
 .campo.falta input,.campo.falta select{border-color:#facc15;box-shadow:0 0 0 1px #facc1555;background:#facc150d}
 .lembrete{font-size:13.5px;color:var(--fg2);margin:0 0 10px}
+.foto-titulo{margin:0 0 8px;font-size:14px;color:var(--fg2);font-weight:600}
+.foto-bloco .linha2 .botao{min-height:52px;font-size:16px}
+.foto-mini{position:relative;padding:0;border:0;background:none;cursor:zoom-in}
+.foto-mini span{position:absolute;left:4px;right:4px;bottom:4px;font-size:11px;background:#000a;color:#fff;border-radius:6px;padding:2px 0}
+.foto-grande{max-width:96vw;max-height:92dvh;display:grid;gap:10px;margin:auto}
+.foto-grande img{max-width:96vw;max-height:80dvh;object-fit:contain;border-radius:10px}
+.demo-aviso{font-size:13px;color:#fde68a;background:#3b2f0b;border-radius:8px;padding:6px 8px}
