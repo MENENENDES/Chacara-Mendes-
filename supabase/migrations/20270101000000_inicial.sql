@@ -7,6 +7,11 @@ create table perfis (
   id uuid primary key references auth.users on delete cascade,
   usuario text not null unique check (usuario = lower(usuario)),
   nome text not null,
+  -- Hoje todos são 'admin' (veem tudo). Mais para frente os acessos serão limitados por pessoa:
+  -- 'paginas' guarda quais telas cada um vê, e 'pagina_inicial' onde o login abre (ex.: Raul -> tarefas).
+  papel text not null default 'admin',
+  paginas text[],
+  pagina_inicial text,
   criado_em timestamptz not null default now()
 );
 
