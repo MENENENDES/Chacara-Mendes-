@@ -1,5 +1,5 @@
 // Lê a foto de um cupom, nota ou recibo e devolve os campos da despesa que conseguiu entender.
-// Usa a API do Gemini (Google). Segredos: GEMINI_CHAVE; opcional GEMINI_MODELO (padrão gemini-2.5-flash-lite).
+// Usa a API do Gemini (Google). Segredos: GEMINI_CHAVE; opcional GEMINI_MODELO (padrão gemini-3.5-flash-lite).
 // Plano gratuito escolhido pelo Matheus em 28/12/2026. Falta só o segredo GEMINI_CHAVE no Supabase.
 import { CORS, env, falha, json, usuarioDaRequisicao } from '../_shared/comum.ts'
 
@@ -38,7 +38,7 @@ Deno.serve(async (req) => {
   try { b = await req.json() } catch { return falha('Foto inválida.') }
   if (!b.base64 || b.base64.length > 8_000_000) return falha('Foto inválida ou grande demais.')
 
-  const modelo = Deno.env.get('GEMINI_MODELO') ?? 'gemini-2.5-flash-lite'
+  const modelo = Deno.env.get('GEMINI_MODELO') ?? 'gemini-3.5-flash-lite'
   const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${modelo}:generateContent`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', 'x-goog-api-key': env('GEMINI_CHAVE') },
