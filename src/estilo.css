@@ -81,3 +81,6 @@ svg text{fill:var(--fg2);font-size:11px}
 .entrar{max-width:420px;margin:8vh auto 0}
 .entrar .logo{font-size:44px;text-align:center}
 .entrar h1{text-align:center;margin:6px 0 20px;font-size:22px}
+
+/* Painel completo dentro do app */
+.painel-quadro { display: block; width: 100%; height: calc(100dvh - 150px); border: 0; border-radius: 12px; background: #0b1324; }
