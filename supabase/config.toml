@@ -1,0 +1,6 @@
+# Configuração das funções. "entrar" e "bling-autorizar" são chamadas sem login.
+[functions.entrar]
+verify_jwt = false
+
+[functions.bling-autorizar]
+verify_jwt = false
